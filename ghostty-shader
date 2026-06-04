@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Switch the Ghostty custom-shader(s) to .glsl files in ~/.config/ghostty/shaders.
+# Usage: ghostty-shader [<name> [<name> ...]|off]
+#   <name>...  one or more shader filenames (with or without .glsl) under
+#              ~/.config/ghostty/shaders. Multiple shaders are layered in the
+#              order given (each takes the previous shader's output as input).
+#   off        remove custom-shader line(s)
+#   (none)     show current shader(s) and list available
+
+set -euo pipefail
+
+config="$HOME/Library/Application Support/com.mitchellh.ghostty/config"
+dir="$HOME/.config/ghostty/shaders"
+
+if [[ $# -eq 0 ]]; then
+  echo "Current:"
+  grep -E '^custom-shader' "$config" 2>/dev/null || echo "  (none)"
+  echo "Available:"
+  if [[ -d "$dir" ]]; then
+    ls "$dir" | sed 's/\.glsl$//' | sed 's/^/  /'
+  else
+    echo "  (no shaders dir at $dir)"
+  fi
+  echo "Usage: ghostty-shader <name> [<name> ...] | off"
+  exit 0
+fi
+
+tmp="$(mktemp)"
+grep -v '^custom-shader' "$config" > "$tmp" || true
+
+if [[ "$1" != "off" ]]; then
+  for name in "$@"; do
+    file="$dir/$name.glsl"
+    [[ -f "$file" ]] || file="$dir/$name"
+    if [[ ! -f "$file" ]]; then
+      echo "Shader not found: $name" >&2
+      rm "$tmp"
+      exit 1
+    fi
+    echo "custom-shader = $file" >> "$tmp"
+  done
+  echo "Set shader(s) to: $*"
+else
+  echo "Disabled custom shader."
+fi
+
+mv "$tmp" "$config"
+echo "Quit Ghostty (⌘Q) and relaunch to apply."
