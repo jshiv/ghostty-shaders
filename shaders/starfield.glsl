@@ -24,7 +24,7 @@ vec3 starLayer(vec2 uv, float speed, float bright, float twinkleSeed) {
     float d = length(f - offset);
 
     // point star with soft glow
-    float star = present * smoothstep(0.06, 0.0, d);
+    float star = present * smoothstep(0.03, 0.0, d);
     star += present * 0.25 * smoothstep(0.25, 0.0, d);
 
     // twinkle
